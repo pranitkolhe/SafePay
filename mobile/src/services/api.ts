@@ -37,6 +37,7 @@ export function apiErrorMessage(err: unknown): string {
       if (detail === 'receiver_not_found') return 'That UPI ID was not found on SafePay.';
       if (detail === 'verification_expired') return 'This verification expired after 15 minutes. Please try the payment again.';
       if (detail === 'transaction_not_pending') return 'This payment is no longer waiting for verification.';
+      if (detail === 'database_unavailable') return 'SafePay is temporarily unable to reach the database. Please try again in a moment.';
       return detail.replaceAll('_', ' ');
     }
     if (err.response?.status === 402) return 'Insufficient balance.';

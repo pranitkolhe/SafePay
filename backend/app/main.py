@@ -4,7 +4,9 @@
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1 import auth, bills, contacts, fraud, notifications, qr, transactions, users, wallet
 from app.core.config import settings
@@ -44,3 +46,11 @@ async def health():
 @app.get("/")
 async def root():
     return {"app": "SafePay API", "version": "1.0.0", "docs": "/docs"}
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_exception_handler(request, exc):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "database_unavailable"},
+    )
