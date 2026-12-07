@@ -1,10 +1,9 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
-import GradientButton from '../../src/components/GradientButton';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { PillInput, PrimaryButton, TextButton } from '../../src/components/ui';
 import { apiErrorMessage, login } from '../../src/services/api';
-import { colors } from '../../src/theme';
+import { colors, spacing, type } from '../../src/theme';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -13,7 +12,10 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
-    if (!phone || !password) { Alert.alert('Missing details', 'Enter your phone number and password.'); return; }
+    if (!phone || !password) {
+      Alert.alert('Missing details', 'Enter your phone number and password.');
+      return;
+    }
     setLoading(true);
     try {
       await login(phone.trim(), password);
@@ -27,31 +29,49 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap}>
-      <LinearGradient colors={[...colors.gradient]} style={styles.header}>
+      <View style={styles.content}>
         <Text style={styles.logo}>SafePay</Text>
         <Text style={styles.tagline}>Fast payments. Fraud protection built in.</Text>
-      </LinearGradient>
-      <View style={styles.card}>
-        <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.sub}>Log in with your phone number</Text>
-        <TextInput style={styles.input} placeholder="Phone number (+91...)" keyboardType="phone-pad" value={phone} onChangeText={setPhone} autoCapitalize="none" />
-        <TextInput style={styles.input} placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} />
-        <GradientButton title="Log in" onPress={submit} loading={loading} style={{ marginTop: 8 }} />
-        <Link href="/(auth)/signup" style={styles.link}>New to SafePay? Create an account</Link>
+        <View style={styles.card}>
+          <Text style={styles.title}>Welcome back</Text>
+          <Text style={styles.sub}>Log in with your phone number</Text>
+          <PillInput
+            placeholder="Phone number (+91...)"
+            keyboardType="phone-pad"
+            value={phone}
+            onChangeText={setPhone}
+            autoCapitalize="none"
+            style={styles.input}
+          />
+          <PillInput
+            placeholder="Password"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            style={styles.input}
+          />
+          <PrimaryButton title="Log in" onPress={submit} loading={loading} style={{ marginTop: spacing.sm }} />
+          <TextButton title="New to SafePay? Create an account" onPress={() => router.push('/(auth)/signup')} />
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background },
-  header: { paddingTop: 80, paddingBottom: 48, paddingHorizontal: 24, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  logo: { color: '#fff', fontSize: 36, fontWeight: '800' },
-  tagline: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 6 },
-  card: { margin: 20, marginTop: -24, backgroundColor: colors.card, borderRadius: 22, padding: 20, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text },
-  sub: { color: colors.muted, marginTop: 4, marginBottom: 16 },
-  input: { backgroundColor: colors.inputBg, borderRadius: 12, padding: 14, fontSize: 16, marginBottom: 12 },
-  link: { color: colors.primary, textAlign: 'center', marginTop: 16, fontWeight: '600' },
-  linkMuted: { color: colors.muted, textAlign: 'center', marginTop: 10 },
+  wrap: { flex: 1, backgroundColor: colors.parchment },
+  content: { flex: 1, paddingHorizontal: spacing.screen, paddingTop: 96, justifyContent: 'flex-start' },
+  logo: { ...type.hero, color: colors.ink },
+  tagline: { ...type.body, color: colors.muted, marginTop: 8 },
+  card: {
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    padding: spacing.card,
+    marginTop: spacing.xxl,
+  },
+  title: { ...type.section, color: colors.ink },
+  sub: { ...type.caption, color: colors.muted, marginTop: 4, marginBottom: spacing.sm },
+  input: { marginBottom: 12 },
 });

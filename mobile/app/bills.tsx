@@ -1,9 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import GradientButton from '../src/components/GradientButton';
+import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Card, PillInput, PrimaryButton, Screen, ScreenHeader } from '../src/components/ui';
 import { apiErrorMessage, Biller, listBillers, payBill, recharge } from '../src/services/api';
-import { colors } from '../src/theme';
+import { colors, radius, spacing, type } from '../src/theme';
 
 export default function BillsScreen() {
   const router = useRouter();
@@ -18,9 +19,15 @@ export default function BillsScreen() {
   }, []);
 
   const submit = async () => {
-    if (!selected) { Alert.alert('Choose a biller', 'Pick a biller or recharge first.'); return; }
+    if (!selected) {
+      Alert.alert('Choose a biller', 'Pick a biller or recharge first.');
+      return;
+    }
     const amt = parseFloat(amount);
-    if (!amt || amt <= 0) { Alert.alert('Invalid amount', 'Enter an amount greater than zero.'); return; }
+    if (!amt || amt <= 0) {
+      Alert.alert('Invalid amount', 'Enter an amount greater than zero.');
+      return;
+    }
     setLoading(true);
     try {
       if (selected.category === 'Mobile') await recharge(selected.id, amt, account || undefined);
@@ -28,46 +35,54 @@ export default function BillsScreen() {
       Alert.alert('Payment done', `₹${amt} paid to ${selected.name}.`, [{ text: 'Done', onPress: () => router.replace('/(tabs)') }]);
     } catch (e) {
       Alert.alert('Payment failed', apiErrorMessage(e));
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.title}>Bills & Recharge</Text>
-      <Text style={styles.sub}>Pay from your wallet. No payment gateway is connected yet — the debit and transaction record are real.</Text>
+    <Screen>
+      <ScreenHeader title="Bills & Recharge" subtitle="Pay from your wallet. No payment gateway is connected yet — the debit and transaction record are real." />
       <FlatList
         data={billers}
         keyExtractor={(b) => b.id}
+        contentContainerStyle={{ paddingBottom: spacing.xl }}
         renderItem={({ item }) => (
           <TouchableOpacity onPress={() => setSelected(item)} style={[styles.biller, selected?.id === item.id && styles.selected]}>
             <View>
               <Text style={styles.billerName}>{item.name}</Text>
               <Text style={styles.billerCat}>{item.category}</Text>
             </View>
-            {selected?.id === item.id ? <Text style={styles.check}>✓</Text> : null}
+            {selected?.id === item.id ? <Ionicons name="checkmark-circle-outline" size={24} color={colors.action} /> : null}
           </TouchableOpacity>
         )}
       />
       {selected ? (
         <View style={styles.form}>
-          <TextInput style={styles.input} placeholder="Account / mobile number" value={account} onChangeText={setAccount} keyboardType="phone-pad" />
-          <TextInput style={styles.input} placeholder="Amount (₹)" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
-          <GradientButton title={`Pay ₹${amount || '0'} to ${selected.name}`} onPress={submit} loading={loading} />
+          <PillInput placeholder="Account / mobile number" value={account} onChangeText={setAccount} keyboardType="phone-pad" style={styles.input} />
+          <PillInput placeholder="Amount (₹)" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} style={styles.input} />
+          <PrimaryButton title={`Pay ₹${amount || '0'} to ${selected.name}`} onPress={submit} loading={loading} />
         </View>
       ) : null}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 64 },
-  title: { fontSize: 24, fontWeight: '800', color: colors.text },
-  sub: { color: colors.muted, marginTop: 4, marginBottom: 14 },
-  biller: { backgroundColor: colors.card, borderRadius: 14, padding: 15, marginBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: colors.border },
-  selected: { borderColor: colors.primary, borderWidth: 2 },
-  billerName: { fontSize: 15, fontWeight: '600', color: colors.text },
-  billerCat: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  check: { color: colors.primary, fontSize: 18, fontWeight: '800' },
+  biller: {
+    backgroundColor: colors.white,
+    borderRadius: radius.card,
+    padding: spacing.sm,
+    marginBottom: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.hairline,
+  },
+  selected: { borderColor: colors.focus, borderWidth: 2 },
+  billerName: { fontSize: 15, fontWeight: '600', color: colors.ink, fontFamily: 'Inter_600SemiBold' },
+  billerCat: { ...type.fine, marginTop: 2 },
   form: { marginTop: 8 },
-  input: { backgroundColor: colors.card, borderRadius: 12, padding: 14, fontSize: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+  input: { marginBottom: 12 },
 });

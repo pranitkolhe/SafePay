@@ -1,8 +1,9 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Card, Screen, SectionTitle } from '../src/components/ui';
 import { apiErrorMessage, listNotifications, markNotificationRead, NotificationItem } from '../src/services/api';
-import { colors } from '../src/theme';
+import { colors, spacing, type } from '../src/theme';
 import { formatDate } from '../src/utils/format';
 
 export default function NotificationsScreen() {
@@ -17,7 +18,9 @@ export default function NotificationsScreen() {
       setItems(await listNotifications());
     } catch (e) {
       setError(apiErrorMessage(e));
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -35,39 +38,52 @@ export default function NotificationsScreen() {
     }
   };
 
-  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.action} />
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.title}>Notifications</Text>
-      {error ? <Text style={styles.error}>{error}</Text> : items.length === 0 ? (
+    <Screen>
+      <View style={styles.head}>
+        <SectionTitle>Notifications</SectionTitle>
+      </View>
+      {error ? (
+        <Text style={styles.error}>{error}</Text>
+      ) : items.length === 0 ? (
         <Text style={styles.empty}>No notifications yet. Payment and fraud alerts will appear here.</Text>
       ) : (
         <FlatList
           data={items}
           keyExtractor={(n) => String(n.id)}
+          contentContainerStyle={{ paddingBottom: spacing.xl }}
           renderItem={({ item }) => (
-            <TouchableOpacity onPress={() => open(item)} style={[styles.card, !item.is_read && styles.unread]}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardBody}>{item.body}</Text>
-              <Text style={styles.cardDate}>{formatDate(item.created_at)}</Text>
+            <TouchableOpacity onPress={() => open(item)}>
+              <Card style={[styles.card, !item.is_read && styles.unread]}>
+                <Text style={[styles.cardTitle, !item.is_read && styles.unreadTitle]}>{item.title}</Text>
+                <Text style={styles.cardBody}>{item.body}</Text>
+                <Text style={styles.cardDate}>{formatDate(item.created_at)}</Text>
+              </Card>
             </TouchableOpacity>
           )}
         />
       )}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 64 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  title: { fontSize: 24, fontWeight: '800', color: colors.text, marginBottom: 14 },
-  card: { backgroundColor: colors.card, borderRadius: 14, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: colors.border },
-  unread: { borderColor: colors.primary, borderLeftWidth: 4 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
-  cardBody: { color: colors.muted, marginTop: 4, fontSize: 14 },
-  cardDate: { color: colors.muted, fontSize: 11, marginTop: 6 },
-  empty: { color: colors.muted, textAlign: 'center', marginTop: 40 },
-  error: { color: colors.danger, textAlign: 'center', marginTop: 40 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.parchment },
+  head: { paddingTop: 64, marginBottom: spacing.sm },
+  card: { marginBottom: 10 },
+  unread: { borderColor: colors.focus, borderWidth: 2 },
+  cardTitle: { fontSize: 15, fontWeight: '400', color: colors.ink, fontFamily: 'Inter_400Regular' },
+  unreadTitle: { fontWeight: '600', fontFamily: 'Inter_600SemiBold' },
+  cardBody: { ...type.caption, color: colors.muted, marginTop: 4, lineHeight: 20 },
+  cardDate: { ...type.fine, marginTop: 6 },
+  empty: { ...type.caption, color: colors.muted, textAlign: 'center', marginTop: spacing.xl },
+  error: { color: colors.danger, textAlign: 'center', marginTop: spacing.xl },
 });

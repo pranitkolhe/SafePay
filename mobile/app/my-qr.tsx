@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { Card, Screen, ScreenHeader } from '../src/components/ui';
 import { apiErrorMessage, getMyQr } from '../src/services/api';
-import { colors } from '../src/theme';
+import { colors, spacing, type } from '../src/theme';
 
 export default function MyQrScreen() {
   const [qr, setQr] = useState<{ upi_id: string; name: string; payload: string } | null>(null);
@@ -13,30 +14,29 @@ export default function MyQrScreen() {
   }, []);
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.title}>My QR code</Text>
-      <Text style={styles.sub}>Anyone can scan this to pay you.</Text>
+    <Screen>
+      <ScreenHeader title="My QR code" subtitle="Anyone can scan this to pay you." />
       {error ? (
         <Text style={styles.error}>{error}</Text>
       ) : !qr ? (
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={colors.action} />
       ) : (
-        <View style={styles.card}>
-          <QRCode value={qr.payload} size={220} />
-          <Text style={styles.name}>{qr.name}</Text>
-          <Text style={styles.upi}>{qr.upi_id}</Text>
+        <View style={styles.center}>
+          <Card style={styles.card}>
+            <QRCode value={qr.payload} size={220} />
+            <Text style={styles.name}>{qr.name}</Text>
+            <Text style={styles.upi}>{qr.upi_id}</Text>
+          </Card>
         </View>
       )}
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 64, alignItems: 'center' },
-  title: { fontSize: 24, fontWeight: '800', color: colors.text },
-  sub: { color: colors.muted, marginTop: 4, marginBottom: 24 },
-  card: { backgroundColor: colors.card, borderRadius: 22, padding: 28, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
-  name: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: 20 },
-  upi: { color: colors.primary, fontWeight: '600', marginTop: 4 },
-  error: { color: colors.danger, textAlign: 'center' },
+  center: { alignItems: 'center' },
+  card: { alignItems: 'center', padding: 28 },
+  name: { fontSize: 18, fontWeight: '600', color: colors.ink, marginTop: spacing.md, fontFamily: 'Inter_600SemiBold' },
+  upi: { color: colors.action, fontWeight: '600', marginTop: 4, fontFamily: 'Inter_600SemiBold' },
+  error: { color: colors.danger, textAlign: 'center', ...type.body },
 });

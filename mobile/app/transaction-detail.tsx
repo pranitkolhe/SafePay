@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import GradientButton from '../src/components/GradientButton';
+import { Card, PrimaryButton, Screen, StatusBadge } from '../src/components/ui';
 import { apiErrorMessage, getTransaction, getTransactionRisk, RiskAssessment, Transaction } from '../src/services/api';
-import { colors } from '../src/theme';
+import { colors, spacing, type } from '../src/theme';
 import { formatDate, formatINR } from '../src/utils/format';
 
 export default function TransactionDetailScreen() {
@@ -18,8 +18,20 @@ export default function TransactionDetailScreen() {
     getTransactionRisk(Number(id)).then(setRisk).catch(() => setRisk(null));
   }, [id]);
 
-  if (error) return <View style={styles.center}><Text style={styles.error}>{error}</Text></View>;
-  if (!txn) return <View style={styles.center}><ActivityIndicator size="large" color={colors.primary} /></View>;
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{error}</Text>
+      </View>
+    );
+  }
+  if (!txn) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.action} />
+      </View>
+    );
+  }
 
   const rows: [string, string][] = [
     ['Status', txn.status],
@@ -34,37 +46,45 @@ export default function TransactionDetailScreen() {
     ['Note', txn.note ?? '—'],
   ];
 
+  const badgeTone = txn.status === 'success' ? 'success' : txn.status === 'pending' ? 'warning' : txn.status === 'failed' ? 'danger' : 'neutral';
+
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.amount}>{formatINR(txn.amount)}</Text>
-      <Text style={[styles.status, txn.status === 'success' ? styles.ok : styles.warn]}>{txn.status.toUpperCase()}</Text>
-      <View style={styles.card}>
-        {rows.map(([k, v]) => (
-          <View key={k} style={styles.row}>
+    <Screen>
+      <View style={styles.head}>
+        <Text style={styles.amount}>{formatINR(txn.amount)}</Text>
+        <View style={styles.badgeWrap}>
+          <StatusBadge label={txn.status.toUpperCase()} tone={badgeTone} />
+        </View>
+      </View>
+      <Card>
+        {rows.map(([k, v], i) => (
+          <View key={k} style={[styles.row, i === rows.length - 1 && styles.lastRow]}>
             <Text style={styles.key}>{k}</Text>
             <Text style={styles.value}>{v}</Text>
           </View>
         ))}
-      </View>
+      </Card>
       {txn.status === 'pending' ? (
-        <GradientButton title="Verify this payment" onPress={() => router.push({ pathname: '/verify-payment', params: { id: String(txn.id) } } as never)} style={{ marginTop: 18 }} />
+        <PrimaryButton title="Verify this payment" onPress={() => router.push({ pathname: '/verify-payment', params: { id: String(txn.id) } } as never)} style={{ marginTop: spacing.sm }} />
       ) : null}
-      <Text style={styles.hint}>{risk ? `Fraud check: risk score ${Math.round(risk.risk_score)}/100 — ${risk.decision} (${risk.model_version}).` : 'No risk assessment was recorded for this payment.'}</Text>
-    </View>
+      <Text style={styles.hint}>
+        {risk
+          ? `Fraud check: risk score ${Math.round(risk.risk_score)}/100 — ${risk.decision} (${risk.model_version}).`
+          : 'No risk assessment was recorded for this payment.'}
+      </Text>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 64 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, padding: 24 },
-  amount: { fontSize: 38, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  status: { textAlign: 'center', fontWeight: '700', marginTop: 6, marginBottom: 20 },
-  ok: { color: colors.success },
-  warn: { color: colors.warning },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.border },
-  key: { color: colors.muted, fontSize: 14 },
-  value: { color: colors.text, fontSize: 14, fontWeight: '600', maxWidth: '60%', textAlign: 'right' },
-  error: { color: colors.danger, textAlign: 'center' },
-  hint: { color: colors.muted, fontSize: 12, marginTop: 16, textAlign: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.parchment, padding: spacing.md },
+  head: { paddingTop: 64, alignItems: 'center', marginBottom: spacing.md },
+  amount: { ...type.amount, color: colors.ink, textAlign: 'center' },
+  badgeWrap: { marginTop: 12 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  lastRow: { borderBottomWidth: 0 },
+  key: { ...type.caption, color: colors.muted },
+  value: { ...type.caption, color: colors.ink, fontWeight: '600', maxWidth: '60%', textAlign: 'right', fontFamily: 'Inter_600SemiBold' },
+  error: { color: colors.danger, textAlign: 'center', ...type.body },
+  hint: { ...type.fine, marginTop: spacing.sm, textAlign: 'center' },
 });

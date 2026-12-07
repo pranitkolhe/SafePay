@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
-import GradientButton from '../../src/components/GradientButton';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { PillInput, PrimaryButton, ScreenHeader } from '../../src/components/ui';
 import { apiErrorMessage, sendOtp, verifyOtp } from '../../src/services/api';
-import { colors } from '../../src/theme';
+import { colors, spacing, type } from '../../src/theme';
 
 /** OTP login via Twilio Verify. If SMS is not configured the backend returns
  * 503 and we say so plainly — we never pretend an OTP was sent. */
@@ -15,7 +15,10 @@ export default function OtpVerifyScreen() {
   const [loading, setLoading] = useState(false);
 
   const send = async () => {
-    if (!phone) { Alert.alert('Missing phone', 'Enter your phone number first.'); return; }
+    if (!phone) {
+      Alert.alert('Missing phone', 'Enter your phone number first.');
+      return;
+    }
     setLoading(true);
     try {
       await sendOtp(phone.trim());
@@ -48,16 +51,23 @@ export default function OtpVerifyScreen() {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Log in with OTP</Text>
-      <Text style={styles.sub}>We will send a 6-digit code to your phone via SMS.</Text>
-      <TextInput style={styles.input} placeholder="Phone number (+91...)" keyboardType="phone-pad" value={phone} onChangeText={setPhone} autoCapitalize="none" editable={!sent} />
+      <ScreenHeader title="Log in with OTP" subtitle="We will send a 6-digit code to your phone via SMS." />
+      <PillInput
+        placeholder="Phone number (+91...)"
+        keyboardType="phone-pad"
+        value={phone}
+        onChangeText={setPhone}
+        autoCapitalize="none"
+        editable={!sent}
+        style={styles.input}
+      />
       {sent ? (
         <>
-          <TextInput style={styles.input} placeholder="6-digit code" keyboardType="number-pad" maxLength={8} value={code} onChangeText={setCode} />
-          <GradientButton title="Verify code" onPress={verify} loading={loading} />
+          <PillInput placeholder="6-digit code" keyboardType="number-pad" maxLength={8} value={code} onChangeText={setCode} style={styles.input} />
+          <PrimaryButton title="Verify code" onPress={verify} loading={loading} />
         </>
       ) : (
-        <GradientButton title="Send OTP" onPress={send} loading={loading} />
+        <PrimaryButton title="Send OTP" onPress={send} loading={loading} />
       )}
       {!sent ? <Text style={styles.hint}>If SMS is not set up yet, this will tell you instead of faking a code.</Text> : null}
     </View>
@@ -65,9 +75,7 @@ export default function OtpVerifyScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background, padding: 24, paddingTop: 80 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.text },
-  sub: { color: colors.muted, marginTop: 6, marginBottom: 20 },
-  input: { backgroundColor: colors.card, borderRadius: 12, padding: 14, fontSize: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
-  hint: { color: colors.muted, fontSize: 12, marginTop: 14, textAlign: 'center' },
+  wrap: { flex: 1, backgroundColor: colors.parchment, paddingHorizontal: spacing.screen },
+  input: { marginBottom: 12 },
+  hint: { ...type.fine, marginTop: spacing.sm, textAlign: 'center' },
 });

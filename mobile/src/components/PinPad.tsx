@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '../theme';
+import { PrimaryButton } from './ui';
 
 /** Numeric PIN pad for the 4–6 digit UPI PIN. Dots show up to 6 digits; the
  * Confirm button submits once at least 4 digits are entered. */
@@ -36,25 +37,16 @@ export default function PinPad({ onComplete, confirmLabel = 'Confirm' }: Props) 
           </TouchableOpacity>
         ))}
       </View>
-      <TouchableOpacity
-        style={[styles.confirm, pin.length < 4 && styles.confirmDisabled]}
-        disabled={pin.length < 4}
-        onPress={() => onComplete(pin)}
-      >
-        <Text style={styles.confirmText}>{confirmLabel}</Text>
-      </TouchableOpacity>
+      <PrimaryButton title={confirmLabel} onPress={() => onComplete(pin)} disabled={pin.length < 4} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginVertical: 18 },
-  dot: { width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: colors.primary },
-  dotFilled: { backgroundColor: colors.primary },
+  dot: { width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: colors.action },
+  dotFilled: { backgroundColor: colors.action },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  key: { width: '30%', aspectRatio: 1.6, alignItems: 'center', justifyContent: 'center' },
-  keyText: { fontSize: 26, fontWeight: '600', color: colors.text },
-  confirm: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
-  confirmDisabled: { opacity: 0.45 },
-  confirmText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  key: { width: '30%', aspectRatio: 1.6, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  keyText: { fontSize: 26, fontWeight: '600', color: colors.ink, fontFamily: 'Inter_600SemiBold' },
 });

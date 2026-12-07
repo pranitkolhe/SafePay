@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Transaction } from '../services/api';
-import { colors } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 import { formatDate, formatINR } from '../utils/format';
-import GradientButton from './GradientButton';
+import { Card, PrimaryButton, StatusBadge, TextButton } from './ui';
 
 interface Props {
   txn: Transaction;
@@ -11,10 +11,11 @@ interface Props {
   onViewDetails: () => void;
 }
 
-/** Animated payment-success screen — replaces the old "Payment sent" popup.
- * A spring-in green check, then the amount, the payee and the receipt rows
- * fade/slide up. When the payee is not on SafePay yet, it says so plainly
- * instead of pretending the money arrived in an app they do not have. */
+/** Animated payment-success screen. A spring-in check (a status icon, so
+ * the success green is allowed here), then the amount, the payee and the
+ * receipt rows fade/slide up. When the payee is not on SafePay yet, it
+ * says so plainly instead of pretending the money arrived in an app they
+ * do not have. */
 export default function PaymentSuccess({ txn, onDone, onViewDetails }: Props) {
   const circle = useRef(new Animated.Value(0)).current;
   const check = useRef(new Animated.Value(0)).current;
@@ -49,41 +50,38 @@ export default function PaymentSuccess({ txn, onDone, onViewDetails }: Props) {
         <Text style={styles.to}>Paid to {receiver}</Text>
         {txn.receiver_is_invited ? (
           <View style={styles.invited}>
+            <StatusBadge label="Invite pending" tone="warning" />
             <Text style={styles.invitedText}>
               {receiver} isn&apos;t on SafePay yet. The money is safe in their wallet — they&apos;ll get it as soon as they join with this number.
             </Text>
           </View>
         ) : null}
-        <View style={styles.card}>
+        <Card style={styles.receipt}>
           {rows.map(([k, v]) => (
             <View key={k} style={styles.row}>
               <Text style={styles.key}>{k}</Text>
               <Text style={styles.value}>{v}</Text>
             </View>
           ))}
-        </View>
-        <GradientButton title="Done" onPress={onDone} style={{ marginTop: 20, width: '100%' }} />
-        <TouchableOpacity onPress={onViewDetails} style={styles.receiptBtn}>
-          <Text style={styles.receiptText}>View receipt</Text>
-        </TouchableOpacity>
+        </Card>
+        <PrimaryButton title="Done" onPress={onDone} style={{ marginTop: spacing.md, width: '100%' }} />
+        <TextButton title="View receipt" onPress={onViewDetails} />
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.background, padding: 24, paddingTop: 96, alignItems: 'center' },
-  circle: { width: 92, height: 92, borderRadius: 46, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', shadowColor: colors.success, shadowOpacity: 0.35, shadowRadius: 16, elevation: 8 },
-  check: { color: '#fff', fontSize: 48, fontWeight: '800', lineHeight: 56 },
-  title: { fontSize: 22, fontWeight: '800', color: colors.text, marginTop: 20 },
-  amount: { fontSize: 40, fontWeight: '800', color: colors.text, marginTop: 8 },
-  to: { fontSize: 15, color: colors.muted, marginTop: 4 },
-  invited: { backgroundColor: colors.warningBg, borderRadius: 14, padding: 14, marginTop: 16, width: '100%', borderWidth: 1, borderColor: '#FDE68A' },
-  invitedText: { color: '#92400E', fontSize: 13, lineHeight: 19 },
-  card: { backgroundColor: colors.card, borderRadius: 18, padding: 18, marginTop: 18, width: '100%', borderWidth: 1, borderColor: colors.border },
+  wrap: { flex: 1, backgroundColor: colors.parchment, padding: spacing.screen, paddingTop: 96, alignItems: 'center' },
+  circle: { width: 92, height: 92, borderRadius: 46, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center' },
+  check: { color: '#fff', fontSize: 48, fontWeight: '600', lineHeight: 56, fontFamily: 'Inter_600SemiBold' },
+  title: { ...type.section, color: colors.ink, marginTop: spacing.md },
+  amount: { ...type.amount, color: colors.ink, marginTop: 8 },
+  to: { ...type.body, color: colors.muted, marginTop: 4 },
+  invited: { backgroundColor: colors.white, borderRadius: radius.card, borderWidth: 1, borderColor: colors.hairline, padding: spacing.sm, marginTop: spacing.sm, width: '100%', gap: 8 },
+  invitedText: { ...type.caption, color: colors.body, lineHeight: 20 },
+  receipt: { marginTop: spacing.sm, width: '100%' },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 },
-  key: { color: colors.muted, fontSize: 14 },
-  value: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  receiptBtn: { marginTop: 16, padding: 8 },
-  receiptText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
+  key: { ...type.caption, color: colors.muted },
+  value: { ...type.caption, color: colors.ink, fontWeight: '600', fontFamily: 'Inter_600SemiBold' },
 });

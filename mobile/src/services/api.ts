@@ -1,6 +1,7 @@
 /** SafePay API client — axios + SecureStore JWT. No hardcoded data: every
  * screen loads from these endpoints and shows an error state on failure. */
 import axios, { AxiosError } from 'axios';
+import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8001';
@@ -14,7 +15,77 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+/**
+ * Details the backend's auth dependency (get_current_user) returns for a
+ * dead token: missing, expired/malformed, or a user that no longer exists.
+ * These are the ONLY 401s that mean "log the user out".
+ *
+ * A wrong UPI PIN also returns 401, but with detail `invalid_upi_pin` /
+ * `invalid_current_upi_pin`, and a wrong password returns
+ * `invalid_credentials` — none of those are in this set, so a wrong PIN or
+ * password never logs the user out. No backend change was needed: the
+ * details already distinguish the cases.
+ */
+const TOKEN_AUTH_DETAILS = new Set(['not_authenticated', 'invalid_token', 'user_not_found']);
+
+export function isTokenAuthError(err: unknown): boolean {
+  if (!(err instanceof AxiosError)) return false;
+  if (err.response?.status !== 401) return false;
+  const detail = err.response?.data?.detail;
+  return typeof detail === 'string' && TOKEN_AUTH_DETAILS.has(detail);
+}
+
+let sessionExpiredRedirecting = false;
+let sessionExpiredNavFailed = false;
+
+/**
+ * Clear the stored token and send the user to the login screen. Safe to
+ * call from anywhere; concurrent 401s only redirect once.
+ */
+export async function forceLogout(): Promise<void> {
+  if (sessionExpiredRedirecting) return;
+  sessionExpiredRedirecting = true;
+  await clearToken();
+  try {
+    router.dismissAll();
+  } catch {
+    /* nothing modal open — fine */
+  }
+  try {
+    router.replace('/(auth)/login');
+  } catch {
+    // Navigation not mounted yet (e.g. a 401 during the very first load):
+    // the caller falls back to its own error state instead of hanging.
+    sessionExpiredNavFailed = true;
+  }
+}
+
+/**
+ * Response interceptor: a dead/expired token logs the user out instead of
+ * leaving them stuck on a "Could not load" screen with no way out.
+ *
+ * The caller's catch must NOT run for these errors — otherwise the screen
+ * flashes its error state or an alert over the login screen. So once the
+ * redirect is under way the promise never settles; the screen unmounts
+ * when navigation replaces it. (If navigation failed, the error rejects
+ * normally and the screen shows its error state as before.)
+ */
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    if (isTokenAuthError(error)) {
+      await forceLogout();
+      if (sessionExpiredNavFailed) return Promise.reject(error);
+      return new Promise<never>(() => {});
+    }
+    return Promise.reject(error);
+  },
+);
+
 export async function saveToken(token: string) {
+  // A fresh login starts a fresh session: future token-401s must redirect again.
+  sessionExpiredRedirecting = false;
+  sessionExpiredNavFailed = false;
   await SecureStore.setItemAsync(TOKEN_KEY, token);
 }
 export async function clearToken() {
@@ -22,6 +93,60 @@ export async function clearToken() {
 }
 export async function hasToken(): Promise<boolean> {
   return (await SecureStore.getItemAsync(TOKEN_KEY)) != null;
+}
+export async function getStoredToken(): Promise<string | null> {
+  return SecureStore.getItemAsync(TOKEN_KEY);
+}
+
+/** Decode a JWT payload without verifying the signature (expiry only).
+ * Dependency-free base64url decode: Hermes has no atob. */
+const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function base64UrlDecode(input: string): string {
+  let s = input.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  let out = '';
+  let bits = 0;
+  let acc = 0;
+  for (const ch of s) {
+    if (ch === '=') break;
+    const v = B64_ALPHABET.indexOf(ch);
+    if (v < 0) throw new Error('bad base64');
+    acc = (acc << 6) | v;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out += String.fromCharCode((acc >> bits) & 0xff);
+    }
+  }
+  try {
+    // Payload JSON is UTF-8; re-encode bytes so non-ASCII names survive.
+    return decodeURIComponent(out.split('').map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
+  } catch {
+    return out;
+  }
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    return JSON.parse(base64UrlDecode(parts[1])) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when the token is missing, malformed, has no exp claim, or is past
+ * it. "Any invalid token" counts as expired: the user is sent to login
+ * rather than making a call that is guaranteed to 401.
+ */
+export function isTokenExpired(token: string | null): boolean {
+  if (!token) return true;
+  const payload = decodeJwtPayload(token);
+  if (!payload || typeof payload.exp !== 'number') return true;
+  return Date.now() / 1000 >= payload.exp;
 }
 
 export function apiErrorMessage(err: unknown): string {
@@ -165,6 +290,9 @@ export async function referContact(phone: string, name?: string) {
 }
 export async function parseQr(raw: string): Promise<{ is_upi: boolean; parsed: Record<string, string> }> {
   return (await api.post('/qr/parse', { raw })).data;
+}
+export async function listFraudLabels(): Promise<{ label: number; source: string; created_at: string }[]> {
+  return (await api.get('/fraud/labels')).data;
 }
 export async function listNotifications(): Promise<NotificationItem[]> {
   return (await api.get<NotificationItem[]>('/notifications')).data;
