@@ -2,6 +2,7 @@
 import os
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -21,6 +22,24 @@ class Settings(BaseSettings):
     fraud_model_url: str = "http://127.0.0.1:8101"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def _normalize_database_url(cls, v: str) -> str:
+        # Neon hands out plain postgresql:// URLs with libpq-only params
+        # (sslmode, channel_binding). The async engine is asyncpg, which
+        # needs the +asyncpg scheme and a real ssl flag (set in database.py)
+        # instead of those params. The .env value itself is left untouched.
+        if v.startswith("postgresql://"):
+            v = "postgresql+asyncpg://" + v[len("postgresql://"):]
+        if "?" in v:
+            base, _, query = v.partition("?")
+            keep = [
+                p for p in query.split("&")
+                if p and not p.startswith(("sslmode=", "channel_binding="))
+            ]
+            v = base + ("?" + "&".join(keep) if keep else "")
+        return v
 
     @property
     def twilio_configured(self) -> bool:
